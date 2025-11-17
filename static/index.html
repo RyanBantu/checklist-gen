@@ -1,0 +1,75 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+  <title>SOAP Checklist Generator (Ollama + CSV)</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 900px; margin: 30px auto; }
+    input { width: 100%; padding: 10px; margin-bottom: 10px; }
+    button { padding: 10px 16px; margin: 5px 0; }
+    pre { background: #f3f3f3; padding: 10px; white-space: pre-wrap; max-height: 400px; overflow-y: auto; }
+    .buttons { display: flex; gap: 10px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+<h2>SOAP Checklist Generator </h2>
+<p>Ensure Ollama is installed and a model is available (default: <b>llama3</b>).</p>
+
+<input id="disease" placeholder="Enter disease (e.g. Bell's palsy, Asthma)">
+<div class="buttons">
+  <button onclick="generate()">Generate</button>
+  <button onclick="downloadChecklistCSV()">Download Checklist CSV</button>
+  <button onclick="downloadSoapCSV()">Download SOAP CSV</button>
+</div>
+<h3>Output</h3>
+<pre id="out">No data yet.</pre>
+
+<script>
+let latestResult = null;
+
+async function generate() {
+  const disease = document.getElementById('disease').value.trim();
+  const out = document.getElementById('out');
+  if (!disease) return alert("Enter disease name");
+
+  out.textContent = "Generating...";
+  const res = await fetch("/generate", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({disease})
+  });
+  const data = await res.json();
+  latestResult = data;
+  out.textContent = JSON.stringify(data, null, 2);
+}
+
+async function downloadChecklistCSV() {
+  if (!latestResult?.checklist) return alert("Generate first");
+  const res = await fetch("/export_checklist_csv", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({checklist: latestResult.checklist})
+  });
+  const blob = await res.blob();
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "checklist.csv";
+  a.click();
+}
+
+async function downloadSoapCSV() {
+  if (!latestResult?.soap) return alert("Generate first");
+  const res = await fetch("/export_soap_csv", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({soap: latestResult.soap})
+  });
+  const blob = await res.blob();
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "soap.csv";
+  a.click();
+}
+</script>
+</body>
+</html>
